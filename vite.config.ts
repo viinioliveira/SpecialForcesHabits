@@ -5,6 +5,8 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // GitHub Pages serve o app em /SpecialForcesHabits/
+  base: process.env.GITHUB_PAGES ? '/SpecialForcesHabits/' : '/',
   plugins: [
     react(),
     tailwindcss(),
@@ -18,7 +20,8 @@ export default defineConfig({
         lang: 'pt-BR',
         display: 'standalone',
         orientation: 'portrait',
-        start_url: '/',
+        start_url: '.',
+        scope: '.',
         background_color: '#0A0B0D',
         theme_color: '#0A0B0D',
         icons: [
