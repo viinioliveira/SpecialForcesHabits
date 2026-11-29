@@ -1,0 +1,40 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, expect, test } from 'vitest'
+import { clearAll, db, seedIfEmpty } from '../../db/db'
+import { HabitsScreen } from './HabitsScreen'
+
+beforeEach(async () => {
+  await clearAll()
+  await seedIfEmpty()
+})
+
+test('cria hábito de quantidade', async () => {
+  render(<HabitsScreen />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Novo hábito' }))
+  await userEvent.type(screen.getByLabelText('Nome'), 'Leitura')
+  await userEvent.selectOptions(screen.getByLabelText('Especialidade'), 'Leitura')
+  await userEvent.type(screen.getByLabelText('Unidade'), 'páginas')
+  await userEvent.type(screen.getByLabelText('Meta diária'), '10')
+  await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  expect(await screen.findByText('10 páginas/dia')).toBeInTheDocument()
+})
+
+test('meta inválida não salva', async () => {
+  render(<HabitsScreen />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Novo hábito' }))
+  await userEvent.type(screen.getByLabelText('Nome'), 'Exercício')
+  await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  expect(await screen.findByText('Informe uma meta maior que zero')).toBeInTheDocument()
+  expect(await db.habits.count()).toBe(0)
+})
+
+test('cria hábito sim/não sem meta numérica', async () => {
+  render(<HabitsScreen />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Novo hábito' }))
+  await userEvent.type(screen.getByLabelText('Nome'), 'Comi bem hoje')
+  await userEvent.click(screen.getByRole('radio', { name: 'Sim/Não' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  expect(await screen.findByText('Comi bem hoje')).toBeInTheDocument()
+  expect((await db.habits.toArray())[0]).toMatchObject({ kind: 'yesno', goals: [{ value: 1 }] })
+})

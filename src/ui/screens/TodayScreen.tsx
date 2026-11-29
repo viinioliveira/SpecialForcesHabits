@@ -1,0 +1,231 @@
+import { useMemo, useState } from 'react'
+import { Check, Minus, Plus } from 'lucide-react'
+import { format, parseISO } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
+import { useAppData } from '../../db/useAppData'
+import { setEntry } from '../../db/repo'
+import { computeCareer } from '../../domain/career'
+import { addDays, todayISO } from '../../domain/dates'
+import { MAX_LEVEL, minPointsForLevel, rankInfo } from '../../domain/ranks'
+import { dayScore, entryKey, goalOn, habitResult, indexEntries, isActiveOn } from '../../domain/scoring'
+import type { AppData, Habit, ISODate } from '../../domain/types'
+import { Button } from '../components/Button'
+import { Card } from '../components/Card'
+import { ProgressBar } from '../components/ProgressBar'
+import { RankInsignia } from '../components/RankInsignia'
+
+const DAY_LABELS = ['Hoje', 'Ontem', 'Anteontem']
+
+export function RankHeader({ data, today }: { data: AppData; today: ISODate }) {
+  const career = useMemo(() => computeCareer(data, today), [data, today])
+  const info = rankInfo(career.level)
+  const atMax = career.level >= MAX_LEVEL
+  const floor = minPointsForLevel(career.level)
+  const next = atMax ? floor : minPointsForLevel(career.level + 1)
+  return (
+    <Card>
+      <div className="flex items-center gap-4">
+        <div className="grid size-16 shrink-0 place-items-center bg-surface-2">
+          <RankInsignia level={career.level} size={56} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="font-hud text-xs tracking-[0.2em] text-muted uppercase">Patente · nível {career.level}</p>
+          <p className="truncate font-hud text-2xl leading-tight font-bold uppercase">{info.name}</p>
+          <p className="font-hud text-sm text-gain">{career.points} pts</p>
+        </div>
+      </div>
+      <div className="mt-3 space-y-1">
+        <ProgressBar value={career.points - floor} max={next - floor} label="Progresso até a próxima patente" />
+        <p className="text-right text-xs text-muted">
+          {atMax ? 'Patente máxima' : `faltam ${Math.max(0, next - career.points)} p/ ${rankInfo(career.level + 1).short}`}
+        </p>
+      </div>
+    </Card>
+  )
+}
+
+function HabitRow({
+  habit,
+  date,
+  value,
+  icon,
+  onSet,
+}: {
+  habit: Habit
+  date: ISODate
+  value: number | undefined
+  icon: string
+  onSet: (v: number) => void
+}) {
+  const [editing, setEditing] = useState(false)
+  const result = habitResult(habit, date, value)
+  const met = value !== undefined && result.status === 'met'
+  const goal = goalOn(habit, date)
+  const current = value ?? 0
+
+  return (
+    <Card highlight={met}>
+      <div className="flex items-center gap-3">
+        <span className="text-2xl" aria-hidden>
+          {icon}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold">{habit.name}</p>
+          {habit.kind === 'quantity' && (
+            <>
+              {editing ? (
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  autoFocus
+                  aria-label={`Valor de ${habit.name}`}
+                  defaultValue={current || ''}
+                  className="mt-1 w-24 border border-line bg-surface-2 px-2 py-1 font-hud text-lg"
+                  onBlur={(e) => {
+                    setEditing(false)
+                    onSet(Math.max(0, Number(e.target.value) || 0))
+                  }}
+                  onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  className={`font-hud text-lg ${met ? 'text-accent' : 'text-muted'}`}
+                >
+                  {current}/{goal} {habit.unit}
+                </button>
+              )}
+              <div className="mt-2">
+                <ProgressBar value={current} max={goal} tone={met ? 'accent' : 'gain'} />
+              </div>
+            </>
+          )}
+        </div>
+        {met && <Check aria-label={`${habit.name} cumprido`} className="text-accent" />}
+      </div>
+
+      {habit.kind === 'quantity' ? (
+        <div className="mt-3 flex gap-2">
+          <Button aria-label={`-5 ${habit.name}`} onClick={() => onSet(Math.max(0, current - 5))}>
+            <Minus size={16} />
+          </Button>
+          {[1, 5, 10].map((n) => (
+            <Button key={n} aria-label={`+${n} ${habit.name}`} className="flex-1" onClick={() => onSet(current + n)}>
+              <Plus size={14} />
+              {n}
+            </Button>
+          ))}
+        </div>
+      ) : (
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Button
+            aria-label={`Sim ${habit.name}`}
+            variant={value === 1 ? 'primary' : 'ghost'}
+            onClick={() => onSet(1)}
+          >
+            Sim
+          </Button>
+          <Button
+            aria-label={`Não ${habit.name}`}
+            variant={value === 0 ? 'danger' : 'ghost'}
+            onClick={() => onSet(0)}
+          >
+            Não
+          </Button>
+        </div>
+      )}
+    </Card>
+  )
+}
+
+export function TodayScreen({ onGoHabits }: { onGoHabits?: () => void }) {
+  const data = useAppData()
+  const today = todayISO()
+  const [offset, setOffset] = useState(0)
+  const [error, setError] = useState<string | null>(null)
+  const date = addDays(today, -offset)
+
+  if (!data) return null
+
+  const entries = indexEntries(data)
+  const icons = new Map(data.specialties.map((s) => [s.id, s.icon]))
+  const active = data.habits.filter((h) => isActiveOn(h, date))
+  const onLeave = data.leaves.some((l) => l.date === date)
+  const score = dayScore(data, date, today)
+
+  const set = (habitId: string) => async (v: number) => {
+    try {
+      setError(null)
+      await setEntry(habitId, date, v, today)
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <RankHeader data={data} today={today} />
+
+      <div className="flex items-end justify-between">
+        <div>
+          <p className="font-hud text-xs tracking-[0.2em] text-muted uppercase">Missão do dia</p>
+          <p className="font-hud text-xl font-bold capitalize">
+            {format(parseISO(date), "EEEE, dd/MM", { locale: ptBR })}
+          </p>
+        </div>
+        <p className="font-hud text-lg text-gain" aria-label="Pontos do dia">
+          {score.merit >= 0 ? '+' : ''}
+          {score.merit} pts{score.perfect ? ' ★' : ''}
+        </p>
+      </div>
+
+      <div className="grid grid-cols-3 gap-1 bg-surface-2 p-1" role="tablist" aria-label="Dia">
+        {DAY_LABELS.map((label, i) => (
+          <button
+            key={label}
+            type="button"
+            role="tab"
+            aria-selected={offset === i}
+            onClick={() => setOffset(i)}
+            className={`min-h-10 font-hud text-sm font-semibold tracking-wider uppercase ${
+              offset === i ? 'bg-accent text-night' : 'text-muted'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {error && <p className="border border-loss/60 bg-loss/10 p-3 text-sm text-loss">{error}</p>}
+
+      {onLeave ? (
+        <Card>
+          <p className="text-center font-hud tracking-widest text-gain uppercase">Em licença — dia não avaliado</p>
+        </Card>
+      ) : active.length === 0 ? (
+        <Card>
+          <p className="mb-3 text-center text-muted">Nenhum hábito ativo neste dia</p>
+          {onGoHabits && (
+            <Button variant="primary" className="w-full" onClick={onGoHabits}>
+              Cadastrar hábitos
+            </Button>
+          )}
+        </Card>
+      ) : (
+        <div className="space-y-3">
+          {active.map((h) => (
+            <HabitRow
+              key={`${h.id}-${date}`}
+              habit={h}
+              date={date}
+              value={entries.get(entryKey(h.id, date))}
+              icon={icons.get(h.specialtyId) ?? '🎯'}
+              onSet={set(h.id)}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
