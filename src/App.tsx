@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Award, Crosshair, ListChecks, Settings, Shield } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { TodayScreen } from './ui/screens/TodayScreen'
 
 export type Tab = 'today' | 'career' | 'badges' | 'habits' | 'settings'
 
@@ -19,7 +20,11 @@ export default function App() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col">
       <main className="flex-1 px-4 pt-4 pb-28">
-        <h1 className="font-hud text-2xl font-bold tracking-widest uppercase">{current.label}</h1>
+        {tab === 'today' ? (
+          <TodayScreen onGoHabits={() => setTab('habits')} />
+        ) : (
+          <h1 className="font-hud text-2xl font-bold tracking-widest uppercase">{current.label}</h1>
+        )}
       </main>
       <nav
         className="fixed inset-x-0 bottom-0 border-t border-line bg-night/95 backdrop-blur"
