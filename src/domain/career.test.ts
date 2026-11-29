@@ -50,3 +50,9 @@ test('sem hábitos não há carreira', () => {
   expect(computeCareer({ specialties: [], habits: [], entries: [], leaves: [] }, '2026-11-29'))
     .toEqual({ points: 0, level: 0, weeks: [] })
 })
+
+test('semana incompleta (início no meio da semana) não ganha bônus de semana perfeita', () => {
+  // começa no domingo 29/11: só 1 dia perfeito → 2+3 = 5, sem +10
+  const data = buildData(1, '2026-11-29', ['2026-11-29'])
+  expect(computeCareer(data, '2026-11-29').points).toBe(5)
+})

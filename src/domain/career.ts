@@ -43,7 +43,8 @@ export function computeCareer(data: AppData, today: ISODate): Career {
     for (let i = 0; i < 7; i++) {
       const d = addDays(ws, i)
       if (d > today) { allOk = false; break }
-      if (d < start) continue
+      // dias antes do início não contam, mas a semana deixa de ser "perfeita" (precisa seg–dom inteira)
+      if (d < start) { allOk = false; continue }
       const s = dayScore(data, d, today, entries, leaves)
       const before = points
       points = Math.max(0, points + s.merit)
