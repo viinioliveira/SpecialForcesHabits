@@ -22,7 +22,7 @@ export default function App() {
         <h1 className="font-hud text-2xl font-bold tracking-widest uppercase">{current.label}</h1>
       </main>
       <nav
-        className="fixed inset-x-0 bottom-0 border-t border-line bg-base/95 backdrop-blur"
+        className="fixed inset-x-0 bottom-0 border-t border-line bg-night/95 backdrop-blur"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <ul className="mx-auto flex max-w-md">
