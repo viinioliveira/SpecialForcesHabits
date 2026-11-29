@@ -8,7 +8,10 @@ import { PromotionOverlay } from './ui/PromotionOverlay'
 import { BadgesScreen } from './ui/screens/BadgesScreen'
 import { CareerScreen } from './ui/screens/CareerScreen'
 import { HabitsScreen } from './ui/screens/HabitsScreen'
+import { SettingsScreen } from './ui/screens/SettingsScreen'
 import { TodayScreen } from './ui/screens/TodayScreen'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from './db/db'
 
 export type Tab = 'today' | 'career' | 'badges' | 'habits' | 'settings'
 
@@ -24,16 +27,29 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('today')
   const data = useAppData()
   const today = todayISO()
+  const lastBackup = useLiveQuery(async () => ((await db.meta.get('lastBackup'))?.value as string | undefined) ?? null, [])
+  const backupStale =
+    lastBackup !== undefined && (data?.habits.length ?? 0) > 0 &&
+    (lastBackup === null || Date.now() - new Date(lastBackup).getTime() > 7 * 24 * 3600 * 1000)
   const level = useMemo(() => (data ? computeCareer(data, today).level : null), [data, today])
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col">
+      {backupStale && tab !== 'settings' && (
+        <button
+          type="button"
+          onClick={() => setTab('settings')}
+          className="mx-4 mt-3 border border-gain/60 bg-gain/10 px-3 py-2 text-left text-sm text-gain"
+        >
+          Nenhum backup nos últimos 7 dias. Toque para exportar.
+        </button>
+      )}
       <main className="flex-1 px-4 pt-4 pb-28">
         {tab === 'today' && <TodayScreen onGoHabits={() => setTab('habits')} />}
         {tab === 'career' && <CareerScreen />}
         {tab === 'badges' && <BadgesScreen />}
         {tab === 'habits' && <HabitsScreen />}
-        {tab === 'settings' && <h1 className="font-hud text-2xl font-bold tracking-widest uppercase">Ajustes</h1>}
+        {tab === 'settings' && <SettingsScreen />}
       </main>
 
       {level !== null && <PromotionOverlay level={level} />}

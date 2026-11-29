@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run",
+    "icons": "pwa-assets-generator",
     "preview": "vite preview"
   },
   "dependencies": {
