@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Award, Crosshair, ListChecks, Settings, Shield } from 'lucide-react'
+import { Award, Crosshair, Flame, ListChecks, Settings, Shield } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useAppData } from './db/useAppData'
 import { computeCareer } from './domain/career'
@@ -9,14 +9,16 @@ import { BadgesScreen } from './ui/screens/BadgesScreen'
 import { CareerScreen } from './ui/screens/CareerScreen'
 import { HabitsScreen } from './ui/screens/HabitsScreen'
 import { SettingsScreen } from './ui/screens/SettingsScreen'
+import { StatsScreen } from './ui/screens/StatsScreen'
 import { TodayScreen } from './ui/screens/TodayScreen'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db/db'
 
-export type Tab = 'today' | 'career' | 'badges' | 'habits' | 'settings'
+export type Tab = 'today' | 'stats' | 'career' | 'badges' | 'habits' | 'settings'
 
 const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
   { id: 'today', label: 'Hoje', icon: Crosshair },
+  { id: 'stats', label: 'Evolução', icon: Flame },
   { id: 'career', label: 'Carreira', icon: Shield },
   { id: 'badges', label: 'Brevês', icon: Award },
   { id: 'habits', label: 'Hábitos', icon: ListChecks },
@@ -46,6 +48,7 @@ export default function App() {
       )}
       <main className="flex-1 px-4 pt-4 pb-28">
         {tab === 'today' && <TodayScreen onGoHabits={() => setTab('habits')} />}
+        {tab === 'stats' && <StatsScreen />}
         {tab === 'career' && <CareerScreen />}
         {tab === 'badges' && <BadgesScreen />}
         {tab === 'habits' && <HabitsScreen />}
@@ -65,7 +68,7 @@ export default function App() {
                 type="button"
                 onClick={() => setTab(id)}
                 aria-current={tab === id ? 'page' : undefined}
-                className={`flex min-h-14 w-full flex-col items-center justify-center gap-1 font-hud text-[11px] font-semibold tracking-wider uppercase transition-colors ${
+                className={`flex min-h-14 w-full flex-col items-center justify-center gap-1 font-hud text-[11px] font-semibold tracking-wide uppercase transition-colors ${
                   tab === id ? 'text-accent' : 'text-muted'
                 }`}
               >

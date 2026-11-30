@@ -22,6 +22,8 @@ export interface Habit {
   /** 0 = domingo … 6 = sábado */
   weekdays: number[]
   goals: GoalVersion[]
+  /** Meta de ofensiva (dias seguidos). value 0 = sem meta. Versionada como a meta diária. */
+  streakGoals?: GoalVersion[]
   createdAt: ISODate
   archivedAt?: ISODate
 }

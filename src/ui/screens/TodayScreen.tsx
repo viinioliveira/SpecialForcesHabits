@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Check, Minus, Plus } from 'lucide-react'
+import { Check, Flame, Gift, Minus, Plus, Trophy } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { useAppData } from '../../db/useAppData'
@@ -8,6 +8,7 @@ import { computeCareer } from '../../domain/career'
 import { addDays, todayISO } from '../../domain/dates'
 import { MAX_LEVEL, minPointsForLevel, rankInfo } from '../../domain/ranks'
 import { dayScore, entryKey, goalOn, habitResult, indexEntries, isActiveOn } from '../../domain/scoring'
+import { computeStreaks, type HabitStreak, type StreakReward } from '../../domain/streaks'
 import type { AppData, Habit, ISODate } from '../../domain/types'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
@@ -49,12 +50,19 @@ function HabitRow({
   date,
   value,
   icon,
+  streak,
+  bonus,
+  reward,
   onSet,
 }: {
   habit: Habit
   date: ISODate
   value: number | undefined
   icon: string
+  streak?: HabitStreak
+  /** Pontos extras se este for o hábito bônus do dia. */
+  bonus?: number
+  reward?: StreakReward
   onSet: (v: number) => void
 }) {
   const [editing, setEditing] = useState(false)
@@ -71,6 +79,11 @@ function HabitRow({
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{habit.name}</p>
+          {bonus !== undefined && (
+            <p className={`flex items-center gap-1 font-hud text-xs font-bold tracking-wider uppercase ${met ? 'text-accent' : 'text-gain'}`}>
+              <Gift size={14} aria-hidden /> Bônus do dia +{bonus} pts{met ? ' ✓' : ''}
+            </p>
+          )}
           {habit.kind === 'quantity' && (
             <>
               {editing ? (
@@ -102,8 +115,24 @@ function HabitRow({
             </>
           )}
         </div>
+        {streak && streak.current > 0 && (
+          <span
+            className={`flex items-center gap-0.5 font-hud text-lg font-bold ${streak.doneToday ? 'text-gain' : 'text-muted'}`}
+            aria-label={`Ofensiva de ${streak.current} dias`}
+            title={streak.goal > 0 ? `Meta de ofensiva: ${streak.goal} dias` : undefined}
+          >
+            <Flame size={18} fill={streak.doneToday ? 'currentColor' : 'none'} aria-hidden />
+            {streak.current}
+          </span>
+        )}
         {met && <Check aria-label={`${habit.name} cumprido`} className="text-accent" />}
       </div>
+
+      {reward && (
+        <p className="mt-3 flex items-center gap-2 border border-gain/60 bg-gain/10 px-3 py-2 text-sm text-gain">
+          <Trophy size={16} aria-hidden /> Meta de ofensiva de {reward.goal} dias cumprida! +{reward.points} pts
+        </p>
+      )}
 
       {habit.kind === 'quantity' ? (
         <div className="mt-3 flex gap-2">
@@ -153,6 +182,7 @@ export function TodayScreen({ onGoHabits }: { onGoHabits?: () => void }) {
   const active = data.habits.filter((h) => isActiveOn(h, date))
   const onLeave = data.leaves.some((l) => l.date === date)
   const score = dayScore(data, date, today)
+  const streaks = new Map(computeStreaks(data, today).map((s) => [s.habitId, s]))
 
   const set = (habitId: string) => async (v: number) => {
     try {
@@ -221,6 +251,9 @@ export function TodayScreen({ onGoHabits }: { onGoHabits?: () => void }) {
               date={date}
               value={entries.get(entryKey(h.id, date))}
               icon={icons.get(h.specialtyId) ?? '🎯'}
+              streak={streaks.get(h.id)}
+              bonus={score.bonus?.habitId === h.id ? score.bonus.points : undefined}
+              reward={streaks.get(h.id)?.rewards.find((r) => r.date === date)}
               onSet={set(h.id)}
             />
           ))}

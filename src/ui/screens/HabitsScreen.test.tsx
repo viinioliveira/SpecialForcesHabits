@@ -38,3 +38,26 @@ test('cria hábito sim/não sem meta numérica', async () => {
   expect(await screen.findByText('Comi bem hoje')).toBeInTheDocument()
   expect((await db.habits.toArray())[0]).toMatchObject({ kind: 'yesno', goals: [{ value: 1 }] })
 })
+
+test('define meta de ofensiva pelo atalho', async () => {
+  render(<HabitsScreen />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Novo hábito' }))
+  await userEvent.type(screen.getByLabelText('Nome'), 'Meditar')
+  await userEvent.click(screen.getByRole('radio', { name: 'Sim/Não' }))
+  await userEvent.click(screen.getByRole('button', { name: '30' }))
+  expect(screen.getByText(/A cada 30 dias seguidos/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  expect(await screen.findByText(/meta 30 dias/)).toBeInTheDocument()
+  expect((await db.habits.toArray())[0].streakGoals).toEqual([{ validFrom: expect.any(String), value: 30 }])
+})
+
+test('meta de ofensiva curta demais não salva', async () => {
+  render(<HabitsScreen />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Novo hábito' }))
+  await userEvent.type(screen.getByLabelText('Nome'), 'Meditar')
+  await userEvent.click(screen.getByRole('radio', { name: 'Sim/Não' }))
+  await userEvent.type(screen.getByLabelText('Meta de ofensiva (dias seguidos)'), '2')
+  await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  expect(await screen.findByText(/Meta de ofensiva: deixe vazio/)).toBeInTheDocument()
+  expect(await db.habits.count()).toBe(0)
+})

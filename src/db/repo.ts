@@ -18,16 +18,25 @@ export class LeaveLimitError extends Error {
   }
 }
 
-export type NewHabit = Omit<Habit, 'id' | 'goals' | 'createdAt' | 'archivedAt'> & { goal: number }
+export type NewHabit = Omit<Habit, 'id' | 'goals' | 'streakGoals' | 'createdAt' | 'archivedAt'> & {
+  goal: number
+  streakGoal?: number
+}
 
 export async function saveSpecialty(s: Specialty): Promise<void> {
   await db.specialties.put(s)
 }
 
 export async function createHabit(input: NewHabit, today: ISODate): Promise<string> {
-  const { goal, ...rest } = input
+  const { goal, streakGoal, ...rest } = input
   const id = crypto.randomUUID()
-  await db.habits.add({ ...rest, id, goals: [{ validFrom: today, value: goal }], createdAt: today })
+  await db.habits.add({
+    ...rest,
+    id,
+    goals: [{ validFrom: today, value: goal }],
+    ...(streakGoal ? { streakGoals: [{ validFrom: today, value: Math.floor(streakGoal) }] } : {}),
+    createdAt: today,
+  })
   return id
 }
 
@@ -47,6 +56,18 @@ export async function setGoal(id: string, value: number, today: ISODate): Promis
     goals.push({ validFrom: today, value })
     goals.sort((a, b) => a.validFrom.localeCompare(b.validFrom))
     await db.habits.update(id, { goals })
+  })
+}
+
+/** Meta de ofensiva (dias seguidos); 0 remove. Vale de hoje em diante, como a meta diária. */
+export async function setStreakGoal(id: string, value: number, today: ISODate): Promise<void> {
+  await db.transaction('rw', db.habits, async () => {
+    const h = await db.habits.get(id)
+    if (!h) return
+    const goals = (h.streakGoals ?? []).filter((g) => g.validFrom !== today)
+    goals.push({ validFrom: today, value: Math.max(0, Math.floor(value)) })
+    goals.sort((a, b) => a.validFrom.localeCompare(b.validFrom))
+    await db.habits.update(id, { streakGoals: goals })
   })
 }
 
