@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Archive, Pencil, Plus } from 'lucide-react'
 import { useAppData } from '../../db/useAppData'
-import { archiveHabit, createHabit, saveSpecialty, setGoal, updateHabit } from '../../db/repo'
+import { archiveHabit, createHabit, saveSpecialty, setGoal, setStreakGoal, updateHabit } from '../../db/repo'
 import { todayISO } from '../../domain/dates'
 import { goalOn } from '../../domain/scoring'
+import { MIN_STREAK_GOAL, STREAK_GOAL_PRESETS, streakGoalOn, streakReward } from '../../domain/streaks'
 import type { Habit, HabitKind } from '../../domain/types'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
@@ -36,6 +37,7 @@ function HabitForm({ habit, onDone }: { habit?: Habit; onDone: () => void }) {
   const [kind, setKind] = useState<HabitKind>(habit?.kind ?? 'quantity')
   const [unit, setUnit] = useState(habit?.unit ?? '')
   const [goal, setGoalValue] = useState(habit && habit.kind === 'quantity' ? String(goalOn(habit, today)) : '')
+  const [streakGoal, setStreakGoalValue] = useState(habit ? String(streakGoalOn(habit, today) || '') : '')
   const [weekdays, setWeekdays] = useState<number[]>(habit?.weekdays ?? [0, 1, 2, 3, 4, 5, 6])
   const [newSpecName, setNewSpecName] = useState('')
   const [newSpecIcon, setNewSpecIcon] = useState('🎯')
@@ -47,6 +49,9 @@ function HabitForm({ habit, onDone }: { habit?: Habit; onDone: () => void }) {
     if (!name.trim()) return setError('Informe o nome do hábito')
     if (!(goalNum > 0)) return setError('Informe uma meta maior que zero')
     if (weekdays.length === 0) return setError('Escolha pelo menos um dia da semana')
+    const streakNum = streakGoal.trim() ? Math.floor(Number(streakGoal)) : 0
+    if (!(streakNum === 0 || streakNum >= MIN_STREAK_GOAL))
+      return setError(`Meta de ofensiva: deixe vazio ou use ${MIN_STREAK_GOAL} dias ou mais`)
     let specId = specialtyId || data?.specialties[0]?.id || ''
     if (specialtyId === NEW_SPECIALTY) {
       if (!newSpecName.trim()) return setError('Informe o nome da especialidade')
@@ -57,8 +62,9 @@ function HabitForm({ habit, onDone }: { habit?: Habit; onDone: () => void }) {
     if (habit) {
       await updateHabit(habit.id, fields)
       if (kind === 'quantity' && goalNum !== goalOn(habit, today)) await setGoal(habit.id, goalNum, today)
+      if (streakNum !== streakGoalOn(habit, today)) await setStreakGoal(habit.id, streakNum, today)
     } else {
-      await createHabit({ ...fields, kind, goal: goalNum }, today)
+      await createHabit({ ...fields, kind, goal: goalNum, streakGoal: streakNum || undefined }, today)
     }
     onDone()
   }
@@ -162,6 +168,38 @@ function HabitForm({ habit, onDone }: { habit?: Habit; onDone: () => void }) {
         </div>
       </fieldset>
 
+      <div>
+        <label htmlFor="hf-streak" className={labelCls}>Meta de ofensiva (dias seguidos)</label>
+        <div className="grid grid-cols-6 gap-1">
+          <input
+            id="hf-streak"
+            inputMode="numeric"
+            placeholder="—"
+            className={`${inputCls} text-center`}
+            value={streakGoal}
+            onChange={(e) => setStreakGoalValue(e.target.value.replace(/\D/g, ''))}
+          />
+          {STREAK_GOAL_PRESETS.map((n) => (
+            <button
+              key={n}
+              type="button"
+              aria-pressed={streakGoal === String(n)}
+              onClick={() => setStreakGoalValue(streakGoal === String(n) ? '' : String(n))}
+              className={`min-h-11 font-hud font-bold ${
+                streakGoal === String(n) ? 'bg-gain text-night' : 'bg-surface-2 text-muted'
+              }`}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+        <p className="mt-1 text-xs text-muted">
+          {Number(streakGoal) >= MIN_STREAK_GOAL
+            ? `🏆 A cada ${Number(streakGoal)} dias seguidos cumpridos: troféu + ${streakReward(Number(streakGoal))} pts de carreira.`
+            : 'Opcional. Ao completar a sequência você ganha troféu e pontos de carreira.'}
+        </p>
+      </div>
+
       {error && <p className="text-sm text-loss">{error}</p>}
 
       <Button type="submit" variant="primary" className="w-full">Salvar</Button>
@@ -208,6 +246,7 @@ export function HabitsScreen() {
                   <p className="truncate font-semibold">{h.name}</p>
                   <p className="text-xs text-muted">
                     <span className="text-gain">{describeGoal(h, today)}</span> · {describeDays(h.weekdays)}
+                    {streakGoalOn(h, today) > 0 && <> · 🔥 meta {streakGoalOn(h, today)} dias</>}
                   </p>
                 </div>
                 <button type="button" aria-label={`Editar ${h.name}`} onClick={() => setEditing(h)} className="min-h-11 min-w-11 text-muted">

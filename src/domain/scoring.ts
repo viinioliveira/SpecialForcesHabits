@@ -1,3 +1,4 @@
+import { dailyBonus, type DailyBonus } from './bonus'
 import { isClosed, weekday } from './dates'
 import type { AppData, Habit, ISODate } from './types'
 
@@ -13,6 +14,8 @@ export interface DayScore {
   merit: number
   perfect: boolean
   onLeave: boolean
+  /** Missão bônus sorteada para o dia (se houver) e se foi conquistada. */
+  bonus: (DailyBonus & { earned: boolean }) | null
   results: { habitId: string; status: HabitStatus; merit: number }[]
 }
 
@@ -59,7 +62,7 @@ export function dayScore(
   entries: Map<string, number> = indexEntries(data),
   leaves: Set<ISODate> = new Set(data.leaves.map((l) => l.date)),
 ): DayScore {
-  if (leaves.has(date)) return { merit: 0, perfect: false, onLeave: true, results: [] }
+  if (leaves.has(date)) return { merit: 0, perfect: false, onLeave: true, bonus: null, results: [] }
   const closed = isClosed(date, today)
   const results = data.habits
     .filter((h) => isActiveOn(h, date))
@@ -68,6 +71,11 @@ export function dayScore(
       return { habitId: h.id, status: r.status, merit: closed ? r.merit : Math.max(0, r.merit) }
     })
   const perfect = results.length > 0 && results.every((r) => r.status === 'met')
-  const merit = results.reduce((s, r) => s + r.merit, 0) + (perfect ? PERFECT_DAY_BONUS : 0)
-  return { merit, perfect, onLeave: false, results }
+  const drawn = dailyBonus(data, date)
+  const bonus = drawn
+    ? { ...drawn, earned: results.some((r) => r.habitId === drawn.habitId && r.status === 'met') }
+    : null
+  const merit =
+    results.reduce((s, r) => s + r.merit, 0) + (perfect ? PERFECT_DAY_BONUS : 0) + (bonus?.earned ? bonus.points : 0)
+  return { merit, perfect, onLeave: false, bonus, results }
 }

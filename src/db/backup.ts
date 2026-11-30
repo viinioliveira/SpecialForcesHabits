@@ -25,6 +25,7 @@ const BackupSchema = z.object({
         unit: z.string().optional(),
         weekdays: z.array(z.number().int().min(0).max(6)),
         goals: z.array(z.object({ validFrom: isoDate, value: z.number() })).min(1),
+        streakGoals: z.array(z.object({ validFrom: isoDate, value: z.number().min(0) })).optional(),
         createdAt: isoDate,
         archivedAt: isoDate.optional(),
       }),

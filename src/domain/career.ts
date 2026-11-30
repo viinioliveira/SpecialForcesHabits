@@ -1,6 +1,7 @@
 import { addDays, isClosed, weekStart } from './dates'
 import { levelForPoints, MAX_LEVEL, minPointsForLevel } from './ranks'
 import { dayScore, indexEntries, PERFECT_WEEK_BONUS } from './scoring'
+import { streakRewardsByDate } from './streaks'
 import type { AppData, ISODate } from './types'
 
 export interface WeekSummary {
@@ -28,6 +29,7 @@ export function computeCareer(data: AppData, today: ISODate): Career {
 
   const entries = indexEntries(data)
   const leaves = new Set(data.leaves.map((l) => l.date))
+  const streakRewards = streakRewardsByDate(data, today)
   let points = 0
   let level = 0
   const promote = () => {
@@ -47,7 +49,7 @@ export function computeCareer(data: AppData, today: ISODate): Career {
       if (d < start) { allOk = false; continue }
       const s = dayScore(data, d, today, entries, leaves)
       const before = points
-      points = Math.max(0, points + s.merit)
+      points = Math.max(0, points + s.merit + (streakRewards.get(d) ?? 0))
       merit += points - before
       promote()
       if (s.perfect) anyPerfect = true
