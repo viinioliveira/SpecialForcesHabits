@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Check, Flame, Gift, Minus, Plus, Trophy } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
+import { motion } from 'motion/react'
 import { ptBR } from 'date-fns/locale'
 import { useAppData } from '../../db/useAppData'
 import { setEntry } from '../../db/repo'
@@ -17,30 +18,60 @@ import { RankInsignia } from '../components/RankInsignia'
 
 const DAY_LABELS = ['Hoje', 'Ontem', 'Anteontem']
 
-export function RankHeader({ data, today }: { data: AppData; today: ISODate }) {
+export function RankHeader({ data, today, onOpen }: { data: AppData; today: ISODate; onOpen?: () => void }) {
   const career = useMemo(() => computeCareer(data, today), [data, today])
   const info = rankInfo(career.level)
   const atMax = career.level >= MAX_LEVEL
   const floor = minPointsForLevel(career.level)
   const next = atMax ? floor : minPointsForLevel(career.level + 1)
-  return (
-    <Card>
-      <div className="flex items-center gap-4">
-        <div className="grid size-16 shrink-0 place-items-center bg-surface-2">
-          <RankInsignia level={career.level} size={56} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="font-hud text-xs tracking-[0.2em] text-muted uppercase">Patente · nível {career.level}</p>
-          <p className="truncate font-hud text-2xl leading-tight font-bold uppercase">{info.name}</p>
-          <p className="font-hud text-sm text-gain">{career.points} pts</p>
-        </div>
-      </div>
-      <div className="mt-3 space-y-1">
-        <ProgressBar value={career.points - floor} max={next - floor} label="Progresso até a próxima patente" />
-        <p className="text-right text-xs text-muted">
-          {atMax ? 'Patente máxima' : `faltam ${Math.max(0, next - career.points)} p/ ${rankInfo(career.level + 1).short}`}
+  const nextInfo = rankInfo(career.level + 1)
+  const content = (
+    <div className="relative overflow-hidden px-1 pt-2 pb-1">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute top-0 left-1/2 size-56 -translate-x-1/2 rounded-full bg-accent/20 blur-3xl"
+      />
+      <div className="relative flex flex-col items-center text-center">
+        <p className="font-hud text-xs tracking-[0.3em] text-muted uppercase">Sua patente</p>
+        <motion.div
+          key={career.level}
+          initial={{ scale: 0.6, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', damping: 14, stiffness: 160 }}
+          className="my-3 grid size-36 place-items-center border border-accent/40 bg-surface-2 shadow-[0_0_40px_-8px] shadow-accent/50"
+        >
+          <RankInsignia level={career.level} size={120} />
+        </motion.div>
+        <p className="font-hud text-3xl leading-none font-bold tracking-wide uppercase">{info.name}</p>
+        <p className="mt-1 font-hud text-sm tracking-widest text-muted uppercase">
+          Nível {career.level} · <span className="text-gain">{career.points} pts</span>
         </p>
       </div>
+      <div className="relative mt-4 space-y-1.5">
+        <ProgressBar thick value={career.points - floor} max={next - floor} label="Progresso até a próxima patente" />
+        <div className="flex items-center justify-between font-hud text-xs text-muted uppercase">
+          <span>{info.short}</span>
+          {atMax ? (
+            <span className="text-gain">Patente máxima</span>
+          ) : (
+            <span className="flex items-center gap-1.5">
+              faltam <span className="text-gain">{Math.max(0, next - career.points)}</span> p/ {nextInfo.short}
+              <RankInsignia level={career.level + 1} size={22} />
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+  return (
+    <Card highlight>
+      {onOpen ? (
+        <button type="button" onClick={onOpen} aria-label={`Patente ${info.name}, ver carreira`} className="block w-full text-left">
+          {content}
+        </button>
+      ) : (
+        content
+      )}
     </Card>
   )
 }
@@ -168,7 +199,7 @@ function HabitRow({
   )
 }
 
-export function TodayScreen({ onGoHabits }: { onGoHabits?: () => void }) {
+export function TodayScreen({ onGoHabits, onGoCareer }: { onGoHabits?: () => void; onGoCareer?: () => void }) {
   const data = useAppData()
   const today = todayISO()
   const [offset, setOffset] = useState(0)
@@ -195,7 +226,7 @@ export function TodayScreen({ onGoHabits }: { onGoHabits?: () => void }) {
 
   return (
     <div className="space-y-4">
-      <RankHeader data={data} today={today} />
+      <RankHeader data={data} today={today} onOpen={onGoCareer} />
 
       <div className="flex items-end justify-between">
         <div>
