@@ -72,7 +72,7 @@ export function RankHeader({
             aria-label={newItems > 0 ? `Abrir quartel, ${newItems} itens disponíveis` : 'Abrir quartel'}
             className="relative flex flex-col items-center"
           >
-            <Soldier gear={gear} height={128} label="Seu soldado" />
+            <Soldier gear={gear} height={160} label="Seu soldado" />
             {onOpenBarracks && (
               <span className="mt-1 font-hud text-[11px] tracking-widest text-muted uppercase">Quartel</span>
             )}

@@ -403,22 +403,36 @@ function runs(px: Px): { x: number; y: number; w: number; c: string }[] {
   return out
 }
 
+/** Recorte que mostra a parte do corpo de cada slot (miniaturas da loja). */
+const SLOT_FOCUS: Record<Slot, [number, number, number, number]> = {
+  helmet: [10, 0, 28, 24],
+  vest: [8, 15, 32, 28],
+  camo: [0, 0, 48, 64],
+  boots: [11, 47, 26, 17],
+  gloves: [4, 28, 40, 18],
+  backpack: [0, 0, 48, 64],
+}
+
 export const Soldier = memo(function Soldier({
   gear,
   height = 128,
   idle = true,
   label = 'Mascote soldado',
+  focus,
 }: {
   gear: Gear
   height?: number
   idle?: boolean
   label?: string
+  /** Mostra só a região do slot, encaixada num quadrado de lado `height`. */
+  focus?: Slot
 }) {
   const rects = runs(soldierPixels(gear))
+  const view = focus ? SLOT_FOCUS[focus] : [0, 0, W, H]
   return (
     <svg
-      viewBox={`0 0 ${W} ${H}`}
-      width={(height * W) / H}
+      viewBox={view.join(' ')}
+      width={focus ? height : (height * W) / H}
       height={height}
       shapeRendering="crispEdges"
       role="img"
