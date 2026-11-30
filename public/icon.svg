@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#0A0B0D"/>
-  <rect x="40" y="40" width="432" height="432" fill="none" stroke="#2A2E35" stroke-width="8"/>
-  <path d="M256 92 L392 150 V258 C392 340 332 398 256 424 C180 398 120 340 120 258 V150 Z" fill="#14161A" stroke="#8FA65A" stroke-width="14"/>
-  <path d="M168 236 L256 196 L344 236 L344 268 L256 228 L168 268 Z" fill="#C9CDD3"/>
-  <path d="M168 290 L256 250 L344 290 L344 322 L256 282 L168 322 Z" fill="#C9CDD3"/>
-  <polygon points="256,128 265,154 292,154 270,170 279,196 256,180 233,196 242,170 220,154 247,154" fill="#E0A33A"/>
+  <rect width="512" height="512" fill="#000000"/>
+  <g transform="translate(256 258) scale(1.12) translate(-256 -258)">
+    <path d="M256 92 L392 150 V258 C392 340 332 398 256 424 C180 398 120 340 120 258 V150 Z" fill="#14161A" stroke="#8FA65A" stroke-width="14"/>
+    <path d="M168 236 L256 196 L344 236 L344 268 L256 228 L168 268 Z" fill="#C9CDD3"/>
+    <path d="M168 290 L256 250 L344 290 L344 322 L256 282 L168 322 Z" fill="#C9CDD3"/>
+    <polygon points="256,128 265,154 292,154 270,170 279,196 256,180 233,196 242,170 220,154 247,154" fill="#E0A33A"/>
+  </g>
 </svg>
