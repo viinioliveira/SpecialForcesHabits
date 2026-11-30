@@ -47,7 +47,7 @@ export default function App() {
         </button>
       )}
       <main className="flex-1 px-4 pt-4 pb-28">
-        {tab === 'today' && <TodayScreen onGoHabits={() => setTab('habits')} />}
+        {tab === 'today' && <TodayScreen onGoHabits={() => setTab('habits')} onGoCareer={() => setTab('career')} />}
         {tab === 'stats' && <StatsScreen />}
         {tab === 'career' && <CareerScreen />}
         {tab === 'badges' && <BadgesScreen />}
