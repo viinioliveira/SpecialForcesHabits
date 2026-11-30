@@ -140,7 +140,7 @@ export function BarracksScreen({ onBack }: { onBack?: () => void }) {
                     aria-label={`Provar ${it.name}`}
                     className={`grid size-16 shrink-0 place-items-center bg-surface-2 ${state === 'locked' ? 'opacity-40 grayscale' : ''}`}
                   >
-                    <Soldier gear={gearOf(loadout, it)} height={56} idle={false} label={it.name} />
+                    <Soldier gear={gearOf(loadout, it)} height={60} idle={false} focus={it.slot} label={it.name} />
                   </button>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">{it.name}</p>
