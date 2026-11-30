@@ -32,3 +32,11 @@ test('arquivo inválido não apaga nada', async () => {
   expect(await db.habits.count()).toBe(1)
   expect(await db.entries.count()).toBe(2)
 })
+
+test('backup leva os itens do mascote junto', async () => {
+  await db.meta.put({ key: 'loadout', value: { owned: ['helmet-steel'], equipped: { helmet: 'helmet-steel' } } })
+  const json = await exportBackup()
+  await db.meta.delete('loadout')
+  await importBackup(json)
+  expect((await db.meta.get('loadout'))?.value).toEqual({ owned: ['helmet-steel'], equipped: { helmet: 'helmet-steel' } })
+})

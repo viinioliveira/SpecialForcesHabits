@@ -32,18 +32,31 @@ const BackupSchema = z.object({
     ),
     entries: z.array(z.object({ habitId: z.string(), date: isoDate, value: z.number() })),
     leaves: z.array(z.object({ date: isoDate })),
+    /** Itens do mascote (opcional: backups antigos não têm). */
+    loadout: z
+      .object({
+        owned: z.array(z.string()),
+        equipped: z.partialRecord(z.enum(['helmet', 'vest', 'camo', 'boots', 'gloves', 'backpack']), z.string()),
+      })
+      .optional(),
   }),
 })
 
 export async function exportBackup(): Promise<string> {
-  const [specialties, habits, entries, leaves] = await Promise.all([
+  const [specialties, habits, entries, leaves, loadoutRow] = await Promise.all([
     db.specialties.toArray(),
     db.habits.toArray(),
     db.entries.toArray(),
     db.leaves.toArray(),
+    db.meta.get('loadout'),
   ])
   const exportedAt = new Date().toISOString()
-  const json = JSON.stringify({ schemaVersion: 1, exportedAt, data: { specialties, habits, entries, leaves } })
+  const loadout = loadoutRow?.value
+  const json = JSON.stringify({
+    schemaVersion: 1,
+    exportedAt,
+    data: { specialties, habits, entries, leaves, ...(loadout ? { loadout } : {}) },
+  })
   await setMeta('lastBackup', exportedAt)
   return json
 }
@@ -58,9 +71,11 @@ export async function importBackup(json: string): Promise<void> {
   }
   const result = BackupSchema.safeParse(parsed)
   if (!result.success) throw new InvalidBackupError()
-  const { specialties, habits, entries, leaves } = result.data.data
-  await db.transaction('rw', [db.specialties, db.habits, db.entries, db.leaves], async () => {
+  const { specialties, habits, entries, leaves, loadout } = result.data.data
+  await db.transaction('rw', [db.specialties, db.habits, db.entries, db.leaves, db.meta], async () => {
     await Promise.all([db.specialties.clear(), db.habits.clear(), db.entries.clear(), db.leaves.clear()])
+    if (loadout) await db.meta.put({ key: 'loadout', value: loadout })
+    else await db.meta.delete('loadout')
     await db.specialties.bulkAdd(specialties)
     await db.habits.bulkAdd(habits)
     await db.entries.bulkAdd(entries)

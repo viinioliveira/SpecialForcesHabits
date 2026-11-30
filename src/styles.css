@@ -28,3 +28,13 @@ body {
   -webkit-tap-highlight-color: transparent;
   padding-top: env(safe-area-inset-top);
 }
+
+/* Respiração 8 bits do mascote: 1 pixel, em degraus */
+@keyframes sf-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1px); }
+}
+.sf-bob { animation: sf-bob 1.2s steps(1, end) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .sf-bob { animation: none; }
+}

@@ -3,75 +3,114 @@ import { Check, Flame, Gift, Minus, Plus, Trophy } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 import { motion } from 'motion/react'
 import { ptBR } from 'date-fns/locale'
-import { useAppData } from '../../db/useAppData'
+import { useAppData, useLoadout } from '../../db/useAppData'
 import { setEntry } from '../../db/repo'
 import { computeCareer } from '../../domain/career'
 import { addDays, todayISO } from '../../domain/dates'
 import { MAX_LEVEL, minPointsForLevel, rankInfo } from '../../domain/ranks'
 import { dayScore, entryKey, goalOn, habitResult, indexEntries, isActiveOn } from '../../domain/scoring'
+import { affordableCount, EMPTY_LOADOUT, equippedItems, shopBalance, SLOTS, type Slot } from '../../domain/shop'
 import { computeStreaks, type HabitStreak, type StreakReward } from '../../domain/streaks'
 import type { AppData, Habit, ISODate } from '../../domain/types'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
 import { ProgressBar } from '../components/ProgressBar'
 import { RankInsignia } from '../components/RankInsignia'
+import { Soldier } from '../components/Soldier'
 
 const DAY_LABELS = ['Hoje', 'Ontem', 'Anteontem']
 
-export function RankHeader({ data, today, onOpen }: { data: AppData; today: ISODate; onOpen?: () => void }) {
+export function RankHeader({
+  data,
+  today,
+  onOpen,
+  onOpenBarracks,
+}: {
+  data: AppData
+  today: ISODate
+  onOpen?: () => void
+  onOpenBarracks?: () => void
+}) {
   const career = useMemo(() => computeCareer(data, today), [data, today])
+  const loadout = useLoadout() ?? EMPTY_LOADOUT
   const info = rankInfo(career.level)
   const atMax = career.level >= MAX_LEVEL
   const floor = minPointsForLevel(career.level)
   const next = atMax ? floor : minPointsForLevel(career.level + 1)
   const nextInfo = rankInfo(career.level + 1)
-  const content = (
-    <div className="relative overflow-hidden px-1 pt-2 pb-1">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute top-0 left-1/2 size-56 -translate-x-1/2 rounded-full bg-accent/20 blur-3xl"
-      />
-      <div className="relative flex flex-col items-center text-center">
-        <p className="font-hud text-xs tracking-[0.3em] text-muted uppercase">Sua patente</p>
-        <motion.div
-          key={career.level}
-          initial={{ scale: 0.6, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', damping: 14, stiffness: 160 }}
-          className="my-3 grid size-36 place-items-center border border-accent/40 bg-surface-2 shadow-[0_0_40px_-8px] shadow-accent/50"
-        >
-          <RankInsignia level={career.level} size={120} />
-        </motion.div>
-        <p className="font-hud text-3xl leading-none font-bold tracking-wide uppercase">{info.name}</p>
-        <p className="mt-1 font-hud text-sm tracking-widest text-muted uppercase">
-          Nível {career.level} · <span className="text-gain">{career.points} pts</span>
-        </p>
-      </div>
-      <div className="relative mt-4 space-y-1.5">
-        <ProgressBar thick value={career.points - floor} max={next - floor} label="Progresso até a próxima patente" />
-        <div className="flex items-center justify-between font-hud text-xs text-muted uppercase">
-          <span>{info.short}</span>
-          {atMax ? (
-            <span className="text-gain">Patente máxima</span>
-          ) : (
-            <span className="flex items-center gap-1.5">
-              faltam <span className="text-gain">{Math.max(0, next - career.points)}</span> p/ {nextInfo.short}
-              <RankInsignia level={career.level + 1} size={22} />
-            </span>
-          )}
-        </div>
-      </div>
+  const eq = equippedItems(loadout)
+  const gear = Object.fromEntries(SLOTS.map(({ id }) => [id, eq[id].id])) as Record<Slot, string>
+  const newItems = affordableCount(loadout, career.level, shopBalance(career.points, loadout))
+
+  const rank = (
+    <div className="flex flex-col items-center">
+      <motion.div
+        key={career.level}
+        initial={{ scale: 0.6, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: 'spring', damping: 14, stiffness: 160 }}
+        className="grid size-32 place-items-center border border-accent/40 bg-surface-2 shadow-[0_0_40px_-8px] shadow-accent/50"
+      >
+        <RankInsignia level={career.level} size={108} />
+      </motion.div>
     </div>
   )
+
   return (
     <Card highlight>
-      {onOpen ? (
-        <button type="button" onClick={onOpen} aria-label={`Patente ${info.name}, ver carreira`} className="block w-full text-left">
-          {content}
-        </button>
-      ) : (
-        content
-      )}
+      <div className="relative overflow-hidden px-1 pt-2 pb-1">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-0 left-1/2 size-56 -translate-x-1/2 rounded-full bg-accent/20 blur-3xl"
+        />
+        <p className="relative text-center font-hud text-xs tracking-[0.3em] text-muted uppercase">Sua patente</p>
+        <div className="relative my-3 flex items-end justify-center gap-5">
+          <button
+            type="button"
+            onClick={onOpenBarracks}
+            disabled={!onOpenBarracks}
+            aria-label={newItems > 0 ? `Abrir quartel, ${newItems} itens disponíveis` : 'Abrir quartel'}
+            className="relative flex flex-col items-center"
+          >
+            <Soldier gear={gear} height={128} label="Seu soldado" />
+            {onOpenBarracks && (
+              <span className="mt-1 font-hud text-[11px] tracking-widest text-muted uppercase">Quartel</span>
+            )}
+            {newItems > 0 && (
+              <span className="absolute -top-1 -right-2 grid min-w-5 place-items-center bg-gain px-1 font-hud text-xs font-bold text-night">
+                {newItems}
+              </span>
+            )}
+          </button>
+          {onOpen ? (
+            <button type="button" onClick={onOpen} aria-label={`Patente ${info.name}, ver carreira`}>
+              {rank}
+            </button>
+          ) : (
+            rank
+          )}
+        </div>
+        <div className="relative text-center">
+          <p className="font-hud text-3xl leading-none font-bold tracking-wide uppercase">{info.name}</p>
+          <p className="mt-1 font-hud text-sm tracking-widest text-muted uppercase">
+            Nível {career.level} · <span className="text-gain">{career.points} pts</span>
+          </p>
+        </div>
+        <div className="relative mt-4 space-y-1.5">
+          <ProgressBar thick value={career.points - floor} max={next - floor} label="Progresso até a próxima patente" />
+          <div className="flex items-center justify-between font-hud text-xs text-muted uppercase">
+            <span>{info.short}</span>
+            {atMax ? (
+              <span className="text-gain">Patente máxima</span>
+            ) : (
+              <span className="flex items-center gap-1.5">
+                faltam <span className="text-gain">{Math.max(0, next - career.points)}</span> p/ {nextInfo.short}
+                <RankInsignia level={career.level + 1} size={22} />
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
     </Card>
   )
 }
@@ -199,7 +238,15 @@ function HabitRow({
   )
 }
 
-export function TodayScreen({ onGoHabits, onGoCareer }: { onGoHabits?: () => void; onGoCareer?: () => void }) {
+export function TodayScreen({
+  onGoHabits,
+  onGoCareer,
+  onGoBarracks,
+}: {
+  onGoHabits?: () => void
+  onGoCareer?: () => void
+  onGoBarracks?: () => void
+}) {
   const data = useAppData()
   const today = todayISO()
   const [offset, setOffset] = useState(0)
@@ -226,7 +273,7 @@ export function TodayScreen({ onGoHabits, onGoCareer }: { onGoHabits?: () => voi
 
   return (
     <div className="space-y-4">
-      <RankHeader data={data} today={today} onOpen={onGoCareer} />
+      <RankHeader data={data} today={today} onOpen={onGoCareer} onOpenBarracks={onGoBarracks} />
 
       <div className="flex items-end justify-between">
         <div>

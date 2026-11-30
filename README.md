@@ -64,6 +64,15 @@ Para restaurar (celular novo, dados apagados): **Ajustes → Importar**. O app a
 - Aba **Evolução**: ofensiva geral com os últimos 7 dias, missão bônus, troféus, e por hábito ofensiva/recorde,
   taxa de cumprimento em 30 dias, mapa das últimas 12 semanas e, para hábitos de quantidade, os últimos 14 dias contra a meta.
 
+### Mascote e Quartel
+
+- O soldado 8 bits aparece no topo da tela **Hoje**; toque nele para abrir o **Quartel** (loja).
+- Seis slots: capacete, colete, camuflagem, bota, luvas e mochila. Cada um tem um item de fábrica grátis e
+  itens melhores liberados por nível (até visão noturna quádrupla e mochila de operações especiais no topo).
+- A moeda são os pontos de carreira: **saldo = pontos − o que já foi gasto**. Comprar **não** reduz os pontos
+  nem a patente. Se penalidades derrubarem os pontos, o saldo fica em 0, mas os itens comprados continuam seus.
+- Dá para provar qualquer item antes de comprar. Itens comprados entram no backup.
+
 ## Ícones
 
 `public/icon.svg` é a fonte. Depois de alterar, rode `npm run icons`.

@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
 import type { Entry, Habit, Leave, Specialty } from '../domain/types'
 
-export type MetaKey = 'lastBackup' | 'lastSeenLevel'
+export type MetaKey = 'lastBackup' | 'lastSeenLevel' | 'loadout'
 export interface MetaRow {
   key: MetaKey
   value: unknown
