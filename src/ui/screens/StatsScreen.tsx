@@ -8,6 +8,7 @@ import { dayScore, entryKey, goalOn, indexEntries } from '../../domain/scoring'
 import { computeStreaks, dayMark, overallStreak, streakReward, type DayMark, type HabitStreak } from '../../domain/streaks'
 import type { AppData, Habit, ISODate } from '../../domain/types'
 import { Card } from '../components/Card'
+import { MonthCalendar } from '../components/MonthCalendar'
 import { ProgressBar } from '../components/ProgressBar'
 
 const HEATMAP_WEEKS = 12
@@ -273,6 +274,7 @@ export function StatsScreen() {
           <OverallCard data={data} today={today} />
           <BonusCard data={data} today={today} />
           <RewardsCard streaks={streaks} />
+          <MonthCalendar data={data} today={today} entries={entries} leaves={leaves} />
           <div className="flex items-end justify-between">
             <p className="font-hud text-xs tracking-[0.2em] text-muted uppercase">Por hábito</p>
             <p className="font-hud text-[11px] text-muted">últimas {HEATMAP_WEEKS} semanas</p>

@@ -30,3 +30,18 @@ test('mostra ofensiva do hábito e progresso da meta', async () => {
   expect(screen.getByText('Missão de hoje garantida.')).toBeInTheDocument()
   expect(screen.getByText('Missão bônus de hoje')).toBeInTheDocument()
 })
+
+test('calendário mensal mostra quantas vezes fez e não fez', async () => {
+  const today = todayISO()
+  const start = `${today.slice(0, 7)}-01`
+  const id = await createHabit(
+    { name: 'Meditar', specialtyId: 'mente', kind: 'yesno', weekdays: [0, 1, 2, 3, 4, 5, 6], goal: 1 },
+    start,
+  )
+  await db.entries.put({ habitId: id, date: today, value: 1 })
+  render(<StatsScreen />)
+  expect(await screen.findByText('Calendário mensal')).toBeInTheDocument()
+  const table = screen.getByRole('table', { name: 'Vezes por hábito no mês' })
+  expect(table).toHaveTextContent('Meditar')
+  expect(screen.getByLabelText(new RegExp(`^${Number(today.slice(8))} de .*: fez$`))).toBeInTheDocument()
+})
