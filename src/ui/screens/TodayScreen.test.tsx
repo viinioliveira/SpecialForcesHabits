@@ -23,6 +23,17 @@ test('tocar +5 registra minutos do dia', async () => {
   expect(await screen.findByText('5/30 min')).toBeInTheDocument()
 })
 
+test('litros usam passos fracionados', async () => {
+  await createHabit(
+    { name: 'Água', specialtyId: 'hidratacao', kind: 'quantity', unit: 'L', weekdays: ALL_DAYS, goal: 2 },
+    todayISO(),
+  )
+  render(<TodayScreen />)
+  await userEvent.click(await screen.findByRole('button', { name: '+0,25 Água' }))
+  await userEvent.click(screen.getByRole('button', { name: '+0,5 Água' }))
+  expect(await screen.findByText('0,75/2 L')).toBeInTheDocument()
+})
+
 test('Sim marca hábito cumprido', async () => {
   await createHabit(
     { name: 'Comi bem hoje', specialtyId: 'alimentacao', kind: 'yesno', weekdays: ALL_DAYS, goal: 1 },

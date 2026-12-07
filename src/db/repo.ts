@@ -1,7 +1,6 @@
 import { isClosed, isEditable } from '../domain/dates'
 import type { Habit, ISODate, Specialty } from '../domain/types'
 import { db, type MetaKey } from './db'
-import { EMPTY_LOADOUT, equip, purchase, type Loadout } from '../domain/shop'
 
 export const MAX_LEAVES_PER_YEAR = 20
 
@@ -115,21 +114,4 @@ export async function getMeta<T>(key: MetaKey): Promise<T | undefined> {
 
 export async function setMeta(key: MetaKey, value: unknown): Promise<void> {
   await db.meta.put({ key, value })
-}
-
-export async function getLoadout(): Promise<Loadout> {
-  return (await getMeta<Loadout>('loadout')) ?? EMPTY_LOADOUT
-}
-
-/** Compra e equipa. Validação (nível, saldo, já possui) fica no domínio. */
-export async function buyItem(id: string, level: number, careerPoints: number): Promise<void> {
-  await db.transaction('rw', db.meta, async () => {
-    await setMeta('loadout', purchase(await getLoadout(), id, level, careerPoints))
-  })
-}
-
-export async function equipItem(id: string): Promise<void> {
-  await db.transaction('rw', db.meta, async () => {
-    await setMeta('loadout', equip(await getLoadout(), id))
-  })
 }
