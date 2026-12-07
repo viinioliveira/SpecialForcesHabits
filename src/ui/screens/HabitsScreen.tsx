@@ -6,6 +6,7 @@ import { todayISO } from '../../domain/dates'
 import { goalOn } from '../../domain/scoring'
 import { MIN_STREAK_GOAL, STREAK_GOAL_PRESETS, streakGoalOn, streakReward } from '../../domain/streaks'
 import type { Habit, HabitKind } from '../../domain/types'
+import { findUnit, formatAmount, UNIT_GROUPS } from '../../domain/units'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
 import { Sheet } from '../components/Sheet'
@@ -13,13 +14,14 @@ import { Sheet } from '../components/Sheet'
 const WEEKDAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0]
 const NEW_SPECIALTY = '__new__'
+const CUSTOM_UNIT = '__custom__'
 
 const inputCls = 'w-full border border-line bg-surface-2 px-3 py-2.5 text-ink outline-none focus:border-accent'
 const labelCls = 'mb-1 block font-hud text-xs tracking-[0.2em] text-muted uppercase'
 
 export function describeGoal(h: Habit, today: string): string {
   if (h.kind === 'yesno') return 'Sim/Não'
-  return `${goalOn(h, today)} ${h.unit ?? ''}`.trim() + '/dia'
+  return `${formatAmount(goalOn(h, today))} ${h.unit ?? ''}`.trim() + '/dia'
 }
 
 function describeDays(days: number[]): string {
@@ -35,8 +37,13 @@ function HabitForm({ habit, onDone }: { habit?: Habit; onDone: () => void }) {
   const [name, setName] = useState(habit?.name ?? '')
   const [specialtyId, setSpecialtyId] = useState(habit?.specialtyId ?? data?.specialties[0]?.id ?? '')
   const [kind, setKind] = useState<HabitKind>(habit?.kind ?? 'quantity')
-  const [unit, setUnit] = useState(habit?.unit ?? '')
-  const [goal, setGoalValue] = useState(habit && habit.kind === 'quantity' ? String(goalOn(habit, today)) : '')
+  const initialUnit = habit?.unit?.trim() ?? ''
+  const [unitChoice, setUnitChoice] = useState(
+    initialUnit === '' ? 'min' : (findUnit(initialUnit)?.id ?? CUSTOM_UNIT),
+  )
+  const [customUnit, setCustomUnit] = useState(findUnit(initialUnit) ? '' : initialUnit)
+  const unit = unitChoice === CUSTOM_UNIT ? customUnit : unitChoice
+  const [goal, setGoalValue] = useState(habit && habit.kind === 'quantity' ? String(goalOn(habit, today)).replace('.', ',') : '')
   const [streakGoal, setStreakGoalValue] = useState(habit ? String(streakGoalOn(habit, today) || '') : '')
   const [weekdays, setWeekdays] = useState<number[]>(habit?.weekdays ?? [0, 1, 2, 3, 4, 5, 6])
   const [newSpecName, setNewSpecName] = useState('')
@@ -48,6 +55,7 @@ function HabitForm({ habit, onDone }: { habit?: Habit; onDone: () => void }) {
     const goalNum = kind === 'yesno' ? 1 : Number(goal.replace(',', '.'))
     if (!name.trim()) return setError('Informe o nome do hábito')
     if (!(goalNum > 0)) return setError('Informe uma meta maior que zero')
+    if (kind === 'quantity' && !unit.trim()) return setError('Informe a unidade de medida')
     if (weekdays.length === 0) return setError('Escolha pelo menos um dia da semana')
     const streakNum = streakGoal.trim() ? Math.floor(Number(streakGoal)) : 0
     if (!(streakNum === 0 || streakNum >= MIN_STREAK_GOAL))
@@ -124,27 +132,41 @@ function HabitForm({ habit, onDone }: { habit?: Habit; onDone: () => void }) {
       </fieldset>
 
       {kind === 'quantity' && (
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label htmlFor="hf-goal" className={labelCls}>Meta diária</label>
-            <input
-              id="hf-goal"
-              inputMode="decimal"
-              className={inputCls}
-              value={goal}
-              onChange={(e) => setGoalValue(e.target.value)}
-            />
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label htmlFor="hf-goal" className={labelCls}>Meta diária</label>
+              <input
+                id="hf-goal"
+                inputMode="decimal"
+                className={inputCls}
+                value={goal}
+                onChange={(e) => setGoalValue(e.target.value)}
+              />
+            </div>
+            <div>
+              <label htmlFor="hf-unit" className={labelCls}>Medida</label>
+              <select id="hf-unit" className={inputCls} value={unitChoice} onChange={(e) => setUnitChoice(e.target.value)}>
+                {UNIT_GROUPS.map((g) => (
+                  <optgroup key={g.name} label={g.name}>
+                    {g.units.map((u) => (
+                      <option key={u.id} value={u.id}>{u.label}</option>
+                    ))}
+                  </optgroup>
+                ))}
+                <option value={CUSTOM_UNIT}>Outra…</option>
+              </select>
+            </div>
           </div>
-          <div>
-            <label htmlFor="hf-unit" className={labelCls}>Unidade</label>
+          {unitChoice === CUSTOM_UNIT && (
             <input
-              id="hf-unit"
-              placeholder="min, páginas…"
+              aria-label="Unidade personalizada"
+              placeholder="Ex.: flexões, cigarros, km/h…"
               className={inputCls}
-              value={unit}
-              onChange={(e) => setUnit(e.target.value)}
+              value={customUnit}
+              onChange={(e) => setCustomUnit(e.target.value)}
             />
-          </div>
+          )}
         </div>
       )}
 

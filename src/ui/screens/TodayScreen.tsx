@@ -3,20 +3,19 @@ import { Check, Flame, Gift, Minus, Plus, Trophy } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 import { motion } from 'motion/react'
 import { ptBR } from 'date-fns/locale'
-import { useAppData, useLoadout } from '../../db/useAppData'
+import { useAppData } from '../../db/useAppData'
 import { setEntry } from '../../db/repo'
 import { computeCareer } from '../../domain/career'
 import { addDays, todayISO } from '../../domain/dates'
 import { MAX_LEVEL, minPointsForLevel, rankInfo } from '../../domain/ranks'
 import { dayScore, entryKey, goalOn, habitResult, indexEntries, isActiveOn } from '../../domain/scoring'
-import { affordableCount, EMPTY_LOADOUT, equippedItems, shopBalance, SLOTS, type Slot } from '../../domain/shop'
+import { addAmount, formatAmount, unitSteps } from '../../domain/units'
 import { computeStreaks, type HabitStreak, type StreakReward } from '../../domain/streaks'
 import type { AppData, Habit, ISODate } from '../../domain/types'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
 import { ProgressBar } from '../components/ProgressBar'
 import { RankInsignia } from '../components/RankInsignia'
-import { Soldier } from '../components/Soldier'
 
 const DAY_LABELS = ['Hoje', 'Ontem', 'Anteontem']
 
@@ -24,64 +23,44 @@ export function RankHeader({
   data,
   today,
   onOpen,
-  onOpenBarracks,
 }: {
   data: AppData
   today: ISODate
   onOpen?: () => void
-  onOpenBarracks?: () => void
 }) {
   const career = useMemo(() => computeCareer(data, today), [data, today])
-  const loadout = useLoadout() ?? EMPTY_LOADOUT
   const info = rankInfo(career.level)
   const atMax = career.level >= MAX_LEVEL
   const floor = minPointsForLevel(career.level)
   const next = atMax ? floor : minPointsForLevel(career.level + 1)
   const nextInfo = rankInfo(career.level + 1)
-  const eq = equippedItems(loadout)
-  const gear = Object.fromEntries(SLOTS.map(({ id }) => [id, eq[id].id])) as Record<Slot, string>
-  const newItems = affordableCount(loadout, career.level, shopBalance(career.points, loadout))
 
   const rank = (
-    <div className="flex flex-col items-center">
-      <motion.div
-        key={career.level}
-        initial={{ scale: 0.6, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: 'spring', damping: 14, stiffness: 160 }}
-        className="grid size-32 place-items-center border border-accent/40 bg-surface-2 shadow-[0_0_40px_-8px] shadow-accent/50"
-      >
-        <RankInsignia level={career.level} size={108} />
-      </motion.div>
-    </div>
+    <motion.div
+      key={career.level}
+      initial={{ scale: 0.7, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      transition={{ type: 'spring', damping: 16, stiffness: 150 }}
+      className="relative grid size-52 place-items-center"
+    >
+      <div aria-hidden className="absolute inset-0 rounded-full bg-gain/10 blur-2xl" />
+      <div aria-hidden className="absolute inset-[30px] rotate-45 border border-line bg-night/80" />
+      <div aria-hidden className="absolute inset-[30px] rotate-45 border border-gain/25 [clip-path:polygon(0_0,100%_0,100%_18%,0_18%)]" />
+      <div className="relative">
+        <RankInsignia level={career.level} size={120} />
+      </div>
+    </motion.div>
   )
 
   return (
-    <Card highlight>
-      <div className="relative overflow-hidden px-1 pt-2 pb-1">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute top-0 left-1/2 size-56 -translate-x-1/2 rounded-full bg-accent/20 blur-3xl"
-        />
-        <p className="relative text-center font-hud text-xs tracking-[0.3em] text-muted uppercase">Sua patente</p>
-        <div className="relative my-3 flex items-end justify-center gap-5">
-          <button
-            type="button"
-            onClick={onOpenBarracks}
-            disabled={!onOpenBarracks}
-            aria-label={newItems > 0 ? `Abrir quartel, ${newItems} itens disponíveis` : 'Abrir quartel'}
-            className="relative flex flex-col items-center"
-          >
-            <Soldier gear={gear} height={160} label="Seu soldado" />
-            {onOpenBarracks && (
-              <span className="mt-1 font-hud text-[11px] tracking-widest text-muted uppercase">Quartel</span>
-            )}
-            {newItems > 0 && (
-              <span className="absolute -top-1 -right-2 grid min-w-5 place-items-center bg-gain px-1 font-hud text-xs font-bold text-night">
-                {newItems}
-              </span>
-            )}
-          </button>
+    <section className="camo relative overflow-hidden border border-line">
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-night/30 via-night/10 to-night/90" />
+      <div className="relative px-5 pt-5 pb-5">
+        <div className="flex items-center justify-between font-hud text-[11px] tracking-[0.35em] text-muted uppercase">
+          <span>Patente</span>
+          <span>Nível {career.level}</span>
+        </div>
+        <div className="my-2 flex justify-center">
           {onOpen ? (
             <button type="button" onClick={onOpen} aria-label={`Patente ${info.name}, ver carreira`}>
               {rank}
@@ -90,13 +69,11 @@ export function RankHeader({
             rank
           )}
         </div>
-        <div className="relative text-center">
-          <p className="font-hud text-3xl leading-none font-bold tracking-wide uppercase">{info.name}</p>
-          <p className="mt-1 font-hud text-sm tracking-widest text-muted uppercase">
-            Nível {career.level} · <span className="text-gain">{career.points} pts</span>
-          </p>
+        <div className="text-center">
+          <p className="font-hud text-4xl leading-none font-bold tracking-wider uppercase">{info.name}</p>
+          <p className="mt-2 font-hud text-sm tracking-[0.3em] text-gain uppercase">{career.points} pts</p>
         </div>
-        <div className="relative mt-4 space-y-1.5">
+        <div className="mt-5 space-y-1.5">
           <ProgressBar thick value={career.points - floor} max={next - floor} label="Progresso até a próxima patente" />
           <div className="flex items-center justify-between font-hud text-xs text-muted uppercase">
             <span>{info.short}</span>
@@ -111,7 +88,7 @@ export function RankHeader({
           </div>
         </div>
       </div>
-    </Card>
+    </section>
   )
 }
 
@@ -140,6 +117,7 @@ function HabitRow({
   const met = value !== undefined && result.status === 'met'
   const goal = goalOn(habit, date)
   const current = value ?? 0
+  const steps = unitSteps(habit.unit)
 
   return (
     <Card highlight={met}>
@@ -162,11 +140,11 @@ function HabitRow({
                   inputMode="decimal"
                   autoFocus
                   aria-label={`Valor de ${habit.name}`}
-                  defaultValue={current || ''}
+                  defaultValue={current ? String(current).replace('.', ',') : ''}
                   className="mt-1 w-24 border border-line bg-surface-2 px-2 py-1 font-hud text-lg"
                   onBlur={(e) => {
                     setEditing(false)
-                    onSet(Math.max(0, Number(e.target.value) || 0))
+                    onSet(Math.max(0, Number(e.target.value.replace(',', '.')) || 0))
                   }}
                   onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
                 />
@@ -176,7 +154,7 @@ function HabitRow({
                   onClick={() => setEditing(true)}
                   className={`font-hud text-lg ${met ? 'text-accent' : 'text-muted'}`}
                 >
-                  {current}/{goal} {habit.unit}
+                  {formatAmount(current)}/{formatAmount(goal)} {habit.unit}
                 </button>
               )}
               <div className="mt-2">
@@ -206,13 +184,13 @@ function HabitRow({
 
       {habit.kind === 'quantity' ? (
         <div className="mt-3 flex gap-2">
-          <Button aria-label={`-5 ${habit.name}`} onClick={() => onSet(Math.max(0, current - 5))}>
+          <Button aria-label={`-${formatAmount(steps[1])} ${habit.name}`} onClick={() => onSet(addAmount(current, -steps[1]))}>
             <Minus size={16} />
           </Button>
-          {[1, 5, 10].map((n) => (
-            <Button key={n} aria-label={`+${n} ${habit.name}`} className="flex-1" onClick={() => onSet(current + n)}>
+          {steps.map((n) => (
+            <Button key={n} aria-label={`+${formatAmount(n)} ${habit.name}`} className="flex-1" onClick={() => onSet(addAmount(current, n))}>
               <Plus size={14} />
-              {n}
+              {formatAmount(n)}
             </Button>
           ))}
         </div>
@@ -241,11 +219,9 @@ function HabitRow({
 export function TodayScreen({
   onGoHabits,
   onGoCareer,
-  onGoBarracks,
 }: {
   onGoHabits?: () => void
   onGoCareer?: () => void
-  onGoBarracks?: () => void
 }) {
   const data = useAppData()
   const today = todayISO()
@@ -273,7 +249,7 @@ export function TodayScreen({
 
   return (
     <div className="space-y-4">
-      <RankHeader data={data} today={today} onOpen={onGoCareer} onOpenBarracks={onGoBarracks} />
+      <RankHeader data={data} today={today} onOpen={onGoCareer} />
 
       <div className="flex items-end justify-between">
         <div>

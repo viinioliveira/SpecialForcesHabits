@@ -14,10 +14,32 @@ test('cria hábito de quantidade', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Novo hábito' }))
   await userEvent.type(screen.getByLabelText('Nome'), 'Leitura')
   await userEvent.selectOptions(screen.getByLabelText('Especialidade'), 'Leitura')
-  await userEvent.type(screen.getByLabelText('Unidade'), 'páginas')
+  await userEvent.selectOptions(screen.getByLabelText('Medida'), 'páginas')
   await userEvent.type(screen.getByLabelText('Meta diária'), '10')
   await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
   expect(await screen.findByText('10 páginas/dia')).toBeInTheDocument()
+})
+
+test('meta decimal em litros', async () => {
+  render(<HabitsScreen />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Novo hábito' }))
+  await userEvent.type(screen.getByLabelText('Nome'), 'Água')
+  await userEvent.selectOptions(screen.getByLabelText('Medida'), 'L')
+  await userEvent.type(screen.getByLabelText('Meta diária'), '2,5')
+  await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  expect(await screen.findByText('2,5 L/dia')).toBeInTheDocument()
+  expect((await db.habits.toArray())[0]).toMatchObject({ unit: 'L', goals: [{ value: 2.5 }] })
+})
+
+test('medida personalizada', async () => {
+  render(<HabitsScreen />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Novo hábito' }))
+  await userEvent.type(screen.getByLabelText('Nome'), 'Flexões')
+  await userEvent.selectOptions(screen.getByLabelText('Medida'), 'Outra…')
+  await userEvent.type(screen.getByLabelText('Unidade personalizada'), 'flexões')
+  await userEvent.type(screen.getByLabelText('Meta diária'), '50')
+  await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  expect(await screen.findByText('50 flexões/dia')).toBeInTheDocument()
 })
 
 test('meta inválida não salva', async () => {
